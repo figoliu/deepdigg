@@ -1,0 +1,335 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "DeepSeek API接口合约",
+    "description": "定义A股分时数据挖掘应用使用的DeepSeek API接口规范",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/chat/completions": {
+      "description": "调用DeepSeek API进行深度分析并获取流式响应",
+      "parameters": [
+        {
+          "name": "api_key",
+          "description": "DeepSeek API密钥",
+          "required": true,
+          "schema": {
+            "type": "string"
+          },
+          "in": "header"
+        }
+      ],
+      "requestBody": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "model": {
+                  "type": "string",
+                  "description": "使用的模型名称",
+                  "enum": ["deepseek-chat"]
+                },
+                "messages": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "role": {
+                        "type": "string",
+                        "enum": ["system", "user", "assistant"]
+                      },
+                      "content": {
+                        "type": "string",
+                        "description": "消息内容"
+                      }
+                    },
+                    "required": ["role", "content"]
+                  }
+                },
+                "stream": {
+                  "type": "boolean",
+                  "description": "是否启用流式响应",
+                  "default": true
+                },
+                "max_tokens": {
+                  "type": "integer",
+                  "description": "生成的最大token数",
+                  "default": 2048
+                },
+                "temperature": {
+                  "type": "number",
+                  "description": "采样温度",
+                  "default": 0.7,
+                  "minimum": 0,
+                  "maximum": 1
+                }
+              },
+              "required": ["model", "messages"]
+            }
+          }
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "成功获取分析结果",
+          "content": {
+            "text/event-stream": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "object": {
+                    "type": "string",
+                    "enum": ["chat.completion.chunk"]
+                  },
+                  "created": {
+                    "type": "integer",
+                    "format": "timestamp"
+                  },
+                  "model": {
+                    "type": "string"
+                  },
+                  "choices": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "index": {
+                          "type": "integer"
+                        },
+                        "delta": {
+                          "type": "object",
+                          "properties": {
+                            "role": {
+                              "type": "string",
+                              "enum": ["assistant"]
+                            },
+                            "content": {
+                              "type": "string",
+                              "description": "流式返回的内容片段"
+                            }
+                          }
+                        },
+                        "finish_reason": {
+                          "type": "string",
+                          "enum": ["stop", "length", "content_filter", null]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "object": {
+                    "type": "string",
+                    "enum": ["chat.completion"]
+                  },
+                  "created": {
+                    "type": "integer",
+                    "format": "timestamp"
+                  },
+                  "model": {
+                    "type": "string"
+                  },
+                  "choices": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "index": {
+                          "type": "integer"
+                        },
+                        "message": {
+                          "type": "object",
+                          "properties": {
+                            "role": {
+                              "type": "string",
+                              "enum": ["assistant"]
+                            },
+                            "content": {
+                              "type": "string",
+                              "description": "完整的分析结果"
+                            }
+                          }
+                        },
+                        "finish_reason": {
+                          "type": "string",
+                          "enum": ["stop", "length", "content_filter"]
+                        }
+                      }
+                    }
+                  },
+                  "usage": {
+                    "type": "object",
+                    "properties": {
+                      "prompt_tokens": {
+                        "type": "integer"
+                      },
+                      "completion_tokens": {
+                        "type": "integer"
+                      },
+                      "total_tokens": {
+                        "type": "integer"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "401": {
+          "description": "API密钥无效或已过期",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "error": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string",
+                    "enum": ["invalid_api_key", "expired_api_key"]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "429": {
+          "description": "请求频率超限",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "error": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string",
+                    "enum": ["rate_limit_exceeded"]
+                  },
+                  "retry_after": {
+                    "type": "integer",
+                    "description": "建议的重试等待时间（秒）"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "500": {
+          "description": "服务器错误",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "error": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string",
+                    "enum": ["server_error"]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AnalysisRequest": {
+        "type": "object",
+        "properties": {
+          "stock_code": {
+            "type": "string",
+            "description": "股票代码"
+          },
+          "stock_name": {
+            "type": "string",
+            "description": "股票名称"
+          },
+          "stock_data": {
+            "type": "array",
+            "description": "股票分时数据",
+            "items": {
+              "type": "object",
+              "properties": {
+                "time": {
+                  "type": "string",
+                  "format": "datetime"
+                },
+                "close": {
+                  "type": "number",
+                  "format": "double"
+                },
+                "volume": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "analysis_type": {
+            "type": "string",
+            "description": "分析类型",
+            "enum": ["basic", "deep", "comparison"]
+          },
+          "user_prompt": {
+            "type": "string",
+            "description": "用户自定义提示词（可选）"
+          }
+        },
+        "required": ["stock_code", "stock_name", "stock_data", "analysis_type"]
+      },
+      "AnalysisResponse": {
+        "type": "object",
+        "properties": {
+          "analysis_id": {
+            "type": "string",
+            "description": "分析结果ID"
+          },
+          "content": {
+            "type": "string",
+            "description": "分析内容"
+          },
+          "key_points": {
+            "type": "array",
+            "description": "分析要点",
+            "items": {
+              "type": "string"
+            }
+          },
+          "confidence": {
+            "type": "number",
+            "description": "分析置信度",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "datetime",
+            "description": "分析时间"
+          }
+        },
+        "required": ["analysis_id", "content", "timestamp"]
+      }
+    }
+  }
+}

@@ -1,0 +1,268 @@
+{
+  "openapi": "3.0.0",
+  "info": {
+    "title": "AKShare API接口合约",
+    "description": "定义A股分时数据挖掘应用使用的AKShare API接口规范",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/stock/zh_a_minute": {
+      "description": "获取A股分钟级别分时数据",
+      "parameters": [
+        {
+          "name": "symbol",
+          "description": "股票代码，例如 sh600000 或 sz000001",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^(sh|sz)\\d{6}$"
+          }
+        },
+        {
+          "name": "period",
+          "description": "时间周期，可选值: 1, 5, 15, 30, 60 分钟",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "enum": ["1", "5", "15", "30", "60"]
+          }
+        },
+        {
+          "name": "adjust",
+          "description": "复权类型，可选值: qfq(前复权), hfq(后复权), None(不复权)",
+          "required": false,
+          "schema": {
+            "type": "string",
+            "enum": ["qfq", "hfq", "None"]
+          },
+          "default": "None"
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "成功获取数据",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "data": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "time": {
+                          "type": "string",
+                          "format": "datetime"
+                        },
+                        "open": {
+                          "type": "number",
+                          "format": "double"
+                        },
+                        "close": {
+                          "type": "number",
+                          "format": "double"
+                        },
+                        "high": {
+                          "type": "number",
+                          "format": "double"
+                        },
+                        "low": {
+                          "type": "number",
+                          "format": "double"
+                        },
+                        "volume": {
+                          "type": "integer"
+                        },
+                        "amount": {
+                          "type": "number",
+                          "format": "double"
+                        }
+                      },
+                      "required": ["time", "open", "close", "high", "low", "volume", "amount"]
+                    }
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "period": {
+                    "type": "string"
+                  }
+                },
+                "required": ["data", "code", "name", "period"]
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "参数错误",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "error": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "404": {
+          "description": "股票代码不存在或数据不可用",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "error": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/stock/zh_a_basic": {
+      "description": "获取A股股票基本信息",
+      "parameters": [],
+      "responses": {
+        "200": {
+          "description": "成功获取数据",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "data": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "code": {
+                          "type": "string",
+                          "pattern": "^(sh|sz)\\d{6}$"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "industry": {
+                          "type": "string"
+                        },
+                        "area": {
+                          "type": "string"
+                        },
+                        "pe": {
+                          "type": "number",
+                          "format": "double"
+                        },
+                        "outstanding": {
+                          "type": "number",
+                          "format": "double"
+                        },
+                        "totalAssets": {
+                          "type": "number",
+                          "format": "double"
+                        }
+                      },
+                      "required": ["code", "name"]
+                    }
+                  }
+                },
+                "required": ["data"]
+              }
+            }
+          }
+        },
+        "500": {
+          "description": "服务器错误",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "error": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "StockData": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "period": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DataPoint"
+            }
+          }
+        },
+        "required": ["code", "name", "period", "data"]
+      },
+      "DataPoint": {
+        "type": "object",
+        "properties": {
+          "time": {
+            "type": "string",
+            "format": "datetime"
+          },
+          "open": {
+            "type": "number",
+            "format": "double"
+          },
+          "close": {
+            "type": "number",
+            "format": "double"
+          },
+          "high": {
+            "type": "number",
+            "format": "double"
+          },
+          "low": {
+            "type": "number",
+            "format": "double"
+          },
+          "volume": {
+            "type": "integer"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          }
+        },
+        "required": ["time", "open", "close", "high", "low", "volume", "amount"]
+      }
+    }
+  }
+}
