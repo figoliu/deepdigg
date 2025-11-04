@@ -52,8 +52,8 @@ astock_data_mining/
 
 1. 克隆项目到本地
 ```bash
-git clone https://github.com/your-username/astock-data-mining.git
-cd astock-data-mining
+git clone https://github.com/figoliu/deepdigg.git
+cd deepdigg
 ```
 
 2. 安装依赖包
@@ -63,7 +63,7 @@ pip install -r requirements.txt
 
 3. 运行应用程序
 ```bash
-python run_app.py  # Windows系统可直接运行run_app.ps1
+python main.py  # Windows系统可直接运行run_app.ps1
 ```
 
 ## 🚀 快速开始
@@ -114,7 +114,7 @@ finally:
     stock_service.close()
 ```
 
-### 3. 获取分钟级数据
+### 3. 获取5分钟级数据
 
 ```python
 from astock_data_mining.data_source.baostock_source import BaostockSource
